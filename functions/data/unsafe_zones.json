@@ -1,0 +1,40 @@
+{
+  "city": "Bengaluru, Karnataka",
+  "updated_at": "2026-05-07T00:00:00Z",
+  "zones": [
+    {
+      "id": "zone_demo_majestic_night",
+      "name": "Majestic Late Night Risk",
+      "type": "circle",
+      "severity": 0.7,
+      "center": {
+        "lat": 12.9763,
+        "lng": 77.5713
+      },
+      "radius_m": 550
+    },
+    {
+      "id": "zone_demo_industrial_dark_patch",
+      "name": "Industrial Dark Patch",
+      "type": "circle",
+      "severity": 0.6,
+      "center": {
+        "lat": 12.9279,
+        "lng": 77.6245
+      },
+      "radius_m": 700
+    },
+    {
+      "id": "zone_demo_polygon_sample",
+      "name": "Demo Unsafe Polygon",
+      "type": "polygon",
+      "severity": 0.8,
+      "points": [
+        { "lat": 12.9519, "lng": 77.5955 },
+        { "lat": 12.9534, "lng": 77.6008 },
+        { "lat": 12.9494, "lng": 77.6034 },
+        { "lat": 12.9474, "lng": 77.5979 }
+      ]
+    }
+  ]
+}

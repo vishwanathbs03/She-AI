@@ -1,0 +1,11 @@
+{
+  "rules": {
+    "tracking": {
+      "$sessionId": {
+        ".read": true,
+        ".write": true,
+        ".indexOn": ["time", "active"]
+      }
+    }
+  }
+}

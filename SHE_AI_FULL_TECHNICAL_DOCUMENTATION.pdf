@@ -1,0 +1,1525 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 14 /Kids [5 0 R 7 0 R 9 0 R 11 0 R 13 0 R 15 0 R 17 0 R 19 0 R 21 0 R 23 0 R 25 0 R 27 0 R 29 0 R 31 0 R] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>
+endobj
+4 0 obj
+<< /Length 2362 >>
+stream
+BT
+/F1 11 Tf
+50 742 Td
+14 TL
+(SHE AI SMART-CITY PUBLIC SAFETY PLATFORM) Tj
+T*
+(Complete Technical Analysis and Documentation) Tj
+T*
+() Tj
+T*
+(Version: Current implementation snapshot) Tj
+T*
+(Scope: Existing architecture and behavior only \(no redesign\)) Tj
+T*
+() Tj
+T*
+(====================================================================) Tj
+T*
+(1\) EXECUTIVE SUMMARY) Tj
+T*
+(====================================================================) Tj
+T*
+() Tj
+T*
+(SHE AI is a real-time emergency response platform that combines:) Tj
+T*
+(- Citizen Android SOS app) Tj
+T*
+(- Firebase Realtime Database synchronization) Tj
+T*
+(- Control-room live dashboard \(track.html\)) Tj
+T*
+(- Local Node.js safe-route backend \(server.js\)) Tj
+T*
+(- OpenStreetMap + OSRM + Overpass + Nominatim services) Tj
+T*
+() Tj
+T*
+(Primary operational outcome:) Tj
+T*
+(- A citizen triggers SOS) Tj
+T*
+(- A tracking session is created in Firebase) Tj
+T*
+(- Location streams in real time \(including foreground background-safe tracking\)) Tj
+T*
+(- Control room observes live movement, risk/severity, timeline events) Tj
+T*
+(- Route intelligence helps safer navigation decisions) Tj
+T*
+() Tj
+T*
+(The implementation is production-oriented with:) Tj
+T*
+(- defensive error handling) Tj
+T*
+(- timeout/retry behavior in route flow) Tj
+T*
+(- duplicate/noise suppression for GPS writes) Tj
+T*
+(- foreground service for background continuity) Tj
+T*
+(- operator workflow actions and printable incident reporting) Tj
+T*
+() Tj
+T*
+(====================================================================) Tj
+T*
+(2\) PROJECT VISION, PROBLEM, OBJECTIVES) Tj
+T*
+(====================================================================) Tj
+T*
+() Tj
+T*
+(Project vision:) Tj
+T*
+(- Build a practical smart-city public safety command stack for emergency monitoring.) Tj
+T*
+() Tj
+T*
+(Problem statement:) Tj
+T*
+(- Standard SOS systems often send only static location and cannot guarantee continuity.) Tj
+T*
+(- Emergency response teams need live telemetry, status context, and operational workflows.) Tj
+T*
+() Tj
+T*
+(Smart-city objective:) Tj
+T*
+(- Provide a low-friction emergency reporting + real-time command-center experience using mostly) Tj
+T*
+( open and free infrastructure.) Tj
+T*
+() Tj
+T*
+(System goals:) Tj
+T*
+(- Fast SOS activation and broadcast) Tj
+T*
+(- Continuous tracking with background resiliency) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 4 0 R >>
+endobj
+6 0 obj
+<< /Length 2212 >>
+stream
+BT
+/F1 11 Tf
+50 742 Td
+14 TL
+(- Real-time dashboard updates) Tj
+T*
+(- Safe-route intelligence for field movement decisions) Tj
+T*
+(- Operational visibility \(alerts, timeline, severity, status chips\)) Tj
+T*
+() Tj
+T*
+(Operational purpose:) Tj
+T*
+(- Citizen safety escalation + control-room situational awareness + response coordination.) Tj
+T*
+() Tj
+T*
+(Public safety use-cases:) Tj
+T*
+(- Personal emergency escalation) Tj
+T*
+(- Family/guardian live location monitoring) Tj
+T*
+(- Operator-led incident acknowledgment, dispatch, and resolution) Tj
+T*
+(- Safer path analysis during dynamic incident handling) Tj
+T*
+() Tj
+T*
+(Government/control-room use-case:) Tj
+T*
+(- A command center monitors live incidents, triages severity, tracks movement, dispatches respo) Tj
+T*
+(nse, and archives reports.) Tj
+T*
+() Tj
+T*
+(====================================================================) Tj
+T*
+(3\) FULL SYSTEM ARCHITECTURE) Tj
+T*
+(====================================================================) Tj
+T*
+() Tj
+T*
+(3.1 Architecture explanation) Tj
+T*
+() Tj
+T*
+(Component roles:) Tj
+T*
+(1. Citizen Android App:) Tj
+T*
+(   - Creates SOS sessions) Tj
+T*
+(   - Captures high-accuracy location) Tj
+T*
+(   - Sends SMS/call alerts) Tj
+T*
+(   - Streams coordinates to Firebase) Tj
+T*
+(   - Starts foreground tracking service for background continuity) Tj
+T*
+() Tj
+T*
+(2. Firebase Realtime Database:) Tj
+T*
+(   - Stores per-session live telemetry at tracking/{sessionId}) Tj
+T*
+(   - Broadcasts updates to dashboard listeners with low latency) Tj
+T*
+() Tj
+T*
+(3. Control Room Dashboard \(public/track.html\):) Tj
+T*
+(   - Subscribes to session node) Tj
+T*
+(   - Animates marker and route trail) Tj
+T*
+(   - Computes severity/risk indicators) Tj
+T*
+(   - Shows operator actions, timeline, and report export) Tj
+T*
+(   - Supports demo mode and simulated AI camera nodes) Tj
+T*
+() Tj
+T*
+(4. Node.js Backend \(server.js\):) Tj
+T*
+(   - Exposes /api/safe-route and /api/health) Tj
+T*
+(   - Calls Nominatim + OSRM + Overpass) Tj
+T*
+(   - Applies safety scoring and returns ranked route options) Tj
+T*
+() Tj
+T*
+(5. OSM/OSRM ecosystem:) Tj
+T*
+(   - Geocoding, routing alternatives, and environmental proxies \(POI/lighting\)) Tj
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 6 0 R >>
+endobj
+8 0 obj
+<< /Length 1613 >>
+stream
+BT
+/F1 11 Tf
+50 742 Td
+14 TL
+() Tj
+T*
+(3.2 Architecture diagram \(text\)) Tj
+T*
+() Tj
+T*
+([Citizen Android App]) Tj
+T*
+(    | SOS session create/update) Tj
+T*
+(    v) Tj
+T*
+([Firebase Realtime DB: tracking/session_*]) Tj
+T*
+(    | realtime listener) Tj
+T*
+(    v) Tj
+T*
+([Control Room Dashboard track.html]) Tj
+T*
+(    | health + route API) Tj
+T*
+(    v) Tj
+T*
+([Node.js Express server.js]) Tj
+T*
+(    | geocode / route / map signals) Tj
+T*
+(    v) Tj
+T*
+([Nominatim + OSRM + Overpass + unsafe_zones.json]) Tj
+T*
+() Tj
+T*
+(3.3 Communication flow) Tj
+T*
+() Tj
+T*
+(Android -> Firebase:) Tj
+T*
+(- setValue\(\) on session start) Tj
+T*
+(- updateChildren\(\) for continuous updates/status changes/end state) Tj
+T*
+() Tj
+T*
+(Dashboard -> Firebase:) Tj
+T*
+(- on\("value"\) live session subscription) Tj
+T*
+(- .info/connected listener for connection state) Tj
+T*
+() Tj
+T*
+(Dashboard/Android -> Backend:) Tj
+T*
+(- safe-route.html POST /api/safe-route) Tj
+T*
+(- track.html GET /api/health \(connectivity chip\)) Tj
+T*
+() Tj
+T*
+(Backend -> External:) Tj
+T*
+(- Nominatim search) Tj
+T*
+(- OSRM alternatives) Tj
+T*
+(- Overpass area signals) Tj
+T*
+() Tj
+T*
+(====================================================================) Tj
+T*
+(4\) CITIZEN ANDROID APP ANALYSIS) Tj
+T*
+(====================================================================) Tj
+T*
+() Tj
+T*
+(Primary files:) Tj
+T*
+(- MainActivity.kt) Tj
+T*
+(- SOSManager.kt) Tj
+T*
+(- ForegroundTrackingService.kt) Tj
+T*
+(- AndroidManifest.xml) Tj
+T*
+() Tj
+T*
+(4.1 App startup flow) Tj
+T*
+(1. MainActivity loads UI and managers.) Tj
+T*
+(2. Requests location permissions.) Tj
+ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 8 0 R >>
+endobj
+10 0 obj
+<< /Length 2260 >>
+stream
+BT
+/F1 11 Tf
+50 742 Td
+14 TL
+(3. Starts fused location updates for UI coordinates.) Tj
+T*
+(4. Loads profile/emergency contact information.) Tj
+T*
+() Tj
+T*
+(4.2 SOS trigger flow \(MainActivity + SOSManager\)) Tj
+T*
+(1. Prevent duplicate trigger \(`isSOSInProgress`, active-session check\).) Tj
+T*
+(2. Validate emergency contact.) Tj
+T*
+(3. Verify current location availability.) Tj
+T*
+(4. Generate session ID \(`session_<timestamp>`\).) Tj
+T*
+(5. `SOSManager.startLiveTracking\(\)` writes initial payload to Firebase:) Tj
+T*
+(   - lat, lng, speed, heading, accuracy, timestamp/time) Tj
+T*
+(   - emergency=true, active=true, battery, status=LIVE, name) Tj
+T*
+(6. Build tracking URL \(`track.html?id=...&t=cacheBuster`\).) Tj
+T*
+(7. Start ForegroundTrackingService with session ID.) Tj
+T*
+(8. Open SMS intent with live tracking link.) Tj
+T*
+(9. Attempt emergency call flow.) Tj
+T*
+() Tj
+T*
+(4.3 Live/background tracking flow) Tj
+T*
+(- ForegroundTrackingService owns continuous SOS Firebase writes during background/lock/minimize) Tj
+T*
+(.) Tj
+T*
+(- Service requests high-accuracy updates every ~2s \(min 1s\).) Tj
+T*
+(- Weak GPS updates status to GPS_WEAK.) Tj
+T*
+(- Good GPS updates location via SOSManager.updateTrackingLocation\(\).) Tj
+T*
+(- Notification persists with SOS status and stop action.) Tj
+T*
+() Tj
+T*
+(4.4 Session lifecycle and cleanup) Tj
+T*
+(- Active: emergency=true, active=true, status=LIVE/UPDATING/GPS_WEAK.) Tj
+T*
+(- Ended via:) Tj
+T*
+(  - I'm Safe) Tj
+T*
+(  - Stop tracking) Tj
+T*
+(  - Logout) Tj
+T*
+(  - service stop action) Tj
+T*
+(  - auto-timeout \(10 min handler\)) Tj
+T*
+(- End state writes: emergency=false, active=false, status=ENDED, timestamp/time.) Tj
+T*
+() Tj
+T*
+(4.5 Safe-route request flow) Tj
+T*
+(1. User clicks route.) Tj
+T*
+(2. Destination prompt.) Tj
+T*
+(3. Opens:) Tj
+T*
+(   - local safe-route page with from/to/apiBase query params) Tj
+T*
+(   - fallback hosted page if local open fails) Tj
+T*
+() Tj
+T*
+(4.6 Permission handling) Tj
+T*
+(- Fine/coarse location) Tj
+T*
+(- Background location \(Android 10+\)) Tj
+T*
+(- Notifications permission \(Android 13+\)) Tj
+T*
+(- Foreground service permissions in manifest) Tj
+T*
+(- Optional battery optimization guidance dialog) Tj
+T*
+() Tj
+T*
+(4.7 Android module feature table) Tj
+ET
+endstream
+endobj
+11 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 10 0 R >>
+endobj
+12 0 obj
+<< /Length 2262 >>
+stream
+BT
+/F1 11 Tf
+50 742 Td
+14 TL
+() Tj
+T*
+(Feature | Purpose | Implementation) Tj
+T*
+(SOS trigger | Start emergency session | MainActivity.triggerSOS\(\)) Tj
+T*
+(Realtime Firebase write | Tracking stream | SOSManager.start/update/end) Tj
+T*
+(Foreground continuity | Background-safe updates | ForegroundTrackingService) Tj
+T*
+(Noise suppression | Prevent duplicate writes | movedMeters/heading/time gating) Tj
+T*
+(Emergency contact validation | Safety precondition | SOSManager.hasEmergencyContact\(\)) Tj
+T*
+(Safe-route launch | Route intelligence entrypoint | MainActivity.openSaferRouteInMaps\(\)) Tj
+T*
+() Tj
+T*
+(====================================================================) Tj
+T*
+(5\) FIREBASE REALTIME DATABASE FLOW) Tj
+T*
+(====================================================================) Tj
+T*
+() Tj
+T*
+(5.1 Data structure \(tracking session\)) Tj
+T*
+(tracking/{sessionId}:) Tj
+T*
+(- lat, lng) Tj
+T*
+(- speed, heading, accuracy) Tj
+T*
+(- timestamp + time) Tj
+T*
+(- emergency \(bool\)) Tj
+T*
+(- active \(bool\)) Tj
+T*
+(- battery) Tj
+T*
+(- status \(LIVE/UPDATING/GPS_WEAK/ENDED/etc.\)) Tj
+T*
+(- name) Tj
+T*
+() Tj
+T*
+(5.2 Realtime synchronization workflow) Tj
+T*
+(1. Android writes to tracking/sessionId.) Tj
+T*
+(2. Dashboard listener receives onValue event.) Tj
+T*
+(3. Dashboard updates map, status chips, severity, timeline.) Tj
+T*
+() Tj
+T*
+(5.3 Emergency propagation) Tj
+T*
+(- emergency=true activates high-risk context.) Tj
+T*
+(- status transitions are reflected in connection/severity logic.) Tj
+T*
+(- E N D E D state triggers resolved/stale banner behavior in dashboard.) Tj
+T*
+() Tj
+T*
+(5.4 Reconnect/recovery behavior) Tj
+T*
+(- Dashboard listens to `.info/connected`.) Tj
+T*
+(- UI chip switches connected/reconnecting.) Tj
+T*
+(- Timeline logs disconnect events.) Tj
+T*
+(- Android service keeps streaming while app UI is backgrounded.) Tj
+T*
+() Tj
+T*
+(5.5 Session lifecycle chart) Tj
+T*
+() Tj
+T*
+([Session Created LIVE]) Tj
+T*
+(   -> [UPDATING/GPS_WEAK as telemetry changes]) Tj
+T*
+(   -> [ENDED by safe/stop/logout/timeout]) Tj
+T*
+(   -> [Dashboard banner + incident archive context]) Tj
+T*
+() Tj
+T*
+(====================================================================) Tj
+T*
+(6\) CONTROL ROOM DASHBOARD ANALYSIS \(public/track.html\)) Tj
+ET
+endstream
+endobj
+13 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 12 0 R >>
+endobj
+14 0 obj
+<< /Length 1848 >>
+stream
+BT
+/F1 11 Tf
+50 742 Td
+14 TL
+(====================================================================) Tj
+T*
+() Tj
+T*
+(6.1 Dashboard architecture) Tj
+T*
+(- Firebase SDK \(app-compat + db-compat\)) Tj
+T*
+(- Leaflet map with dark basemap) Tj
+T*
+(- UI panels:) Tj
+T*
+(  - Emergency overview) Tj
+T*
+(  - Live map) Tj
+T*
+(  - AI risk + timeline) Tj
+T*
+(- Operator action controls) Tj
+T*
+(- Print/export panel) Tj
+T*
+() Tj
+T*
+(6.2 Incident appearance flow) Tj
+T*
+(1. URL contains `id=<sessionId>`.) Tj
+T*
+(2. Dashboard builds panel shell.) Tj
+T*
+(3. Firebase session listener starts.) Tj
+T*
+(4. First payload initializes map and adds timeline entry.) Tj
+T*
+() Tj
+T*
+(6.3 Map update logic) Tj
+T*
+(- `initMap\(\)` creates map once.) Tj
+T*
+(- `animateMarkerTo\(\)` interpolates movement \(300..900ms easing\).) Tj
+T*
+(- Predictive motion uses speed+heading \(`predictionTarget\(\)`\).) Tj
+T*
+(- Polyline trail stores movement history \(cap ~900 points\).) Tj
+T*
+(- Auto pan keeps incident centered.) Tj
+T*
+() Tj
+T*
+(6.4 Severity engine) Tj
+T*
+(- severity score from:) Tj
+T*
+(  - emergency flag) Tj
+T*
+(  - stale timestamp/connection age) Tj
+T*
+(  - GPS accuracy weakness) Tj
+T*
+(  - speed signal) Tj
+T*
+(- Labels: Moderate, Elevated, High, Critical.) Tj
+T*
+(- Critical state:) Tj
+T*
+(  - flashing panel) Tj
+T*
+(  - audio beep alarm) Tj
+T*
+(  - high-priority operator notification text) Tj
+T*
+() Tj
+T*
+(6.5 Distress heuristics) Tj
+T*
+(- sudden stop, rapid acceleration, weak GPS) Tj
+T*
+(- toggles AI risk alert card) Tj
+T*
+(- logs AI alert timeline events) Tj
+T*
+() Tj
+T*
+(6.6 Operator workflow) Tj
+T*
+(- Actions: acknowledge, dispatch, resolve) Tj
+T*
+(- Each action updates operator state and timeline) Tj
+T*
+(- Notification box reflects current operational state) Tj
+T*
+() Tj
+T*
+(6.7 Timeline system) Tj
+T*
+(- Rolling list of recent events \(size cap\)) Tj
+ET
+endstream
+endobj
+15 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 14 0 R >>
+endobj
+16 0 obj
+<< /Length 2028 >>
+stream
+BT
+/F1 11 Tf
+50 742 Td
+14 TL
+(- Includes system/location/connectivity/AI/operator entries) Tj
+T*
+(- Drives report export content) Tj
+T*
+() Tj
+T*
+(6.8 Print/export) Tj
+T*
+(- Generates incident report with session metadata, severity, operator actions, and timeline) Tj
+T*
+(- Uses browser print pipeline for PDF export) Tj
+T*
+() Tj
+T*
+(6.9 Demo mode and AI camera simulation) Tj
+T*
+(- `?demo=1` drives synthetic moving incident updates on interval) Tj
+T*
+(- camera node cards show simulated nearby nodes and evidence placeholders) Tj
+T*
+(- demo timeline entry created at startup) Tj
+T*
+() Tj
+T*
+(6.10 Dashboard operational workflow) Tj
+T*
+() Tj
+T*
+(Incident link open) Tj
+T*
+( -> validate session ID) Tj
+T*
+( -> start Firebase listener) Tj
+T*
+( -> render live telemetry) Tj
+T*
+( -> compute severity/risk) Tj
+T*
+( -> operator triage actions) Tj
+T*
+( -> resolve) Tj
+T*
+( -> export report) Tj
+T*
+() Tj
+T*
+(====================================================================) Tj
+T*
+(7\) SAFE ROUTE ENGINE ANALYSIS) Tj
+T*
+(====================================================================) Tj
+T*
+() Tj
+T*
+(Files:) Tj
+T*
+(- public/safe-route.html) Tj
+T*
+(- server.js) Tj
+T*
+(- functions/data/unsafe_zones.json) Tj
+T*
+() Tj
+T*
+(7.1 Route generation flow) Tj
+T*
+(1. safe-route page reads query params: fromLat, fromLng, to, apiBase.) Tj
+T*
+(2. POST /api/safe-route with JSON payload.) Tj
+T*
+(3. Backend geocodes destination to coordinates.) Tj
+T*
+(4. Backend requests OSRM alternatives \(up to 3\).) Tj
+T*
+(5. Each route scored with safety model.) Tj
+T*
+(6. Best route selected and returned.) Tj
+T*
+(7. Frontend renders all routes + KPIs + selectable alternatives.) Tj
+T*
+() Tj
+T*
+(7.2 Frontend-backend integration behavior) Tj
+T*
+(- Validates params before request.) Tj
+T*
+(- Timeout via AbortController \(12s\).) Tj
+T*
+(- Retry once before final failure.) Tj
+T*
+(- Detects HTML response mismatch and invalid JSON.) Tj
+T*
+(- Maps backend errors to user-friendly statuses.) Tj
+T*
+() Tj
+T*
+(7.3 Safety scoring logic \(server.js\)) Tj
+ET
+endstream
+endobj
+17 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 16 0 R >>
+endobj
+18 0 obj
+<< /Length 1677 >>
+stream
+BT
+/F1 11 Tf
+50 742 Td
+14 TL
+(Inputs:) Tj
+T*
+(- OSRM geometry and legs/steps) Tj
+T*
+(- Overpass POI and street-lamp signals) Tj
+T*
+(- custom unsafe zone exposure) Tj
+T*
+(- unnamed road ratio) Tj
+T*
+(- avg speed proxy for major roads) Tj
+T*
+() Tj
+T*
+(Weighted formula:) Tj
+T*
+(- Isolation penalty inverse: 35%) Tj
+T*
+(- Crowd + main-road reward: 30%) Tj
+T*
+(- Lighting reward: 20%) Tj
+T*
+(- Unsafe-zone avoidance: 15%) Tj
+T*
+() Tj
+T*
+(Output:) Tj
+T*
+(- safetyScore \(0..100\)) Tj
+T*
+(- riskFlags) Tj
+T*
+(- diagnostics metrics) Tj
+T*
+(- recommendedRouteId \(highest score\)) Tj
+T*
+() Tj
+T*
+(7.4 API flowchart) Tj
+T*
+() Tj
+T*
+([safe-route.html]) Tj
+T*
+(   POST /api/safe-route) Tj
+T*
+(      -> validate payload) Tj
+T*
+(      -> geocode \(Nominatim\)) Tj
+T*
+(      -> fetch routes \(OSRM\)) Tj
+T*
+(      -> enrich signals \(Overpass\)) Tj
+T*
+(      -> unsafe zone penalty \(local JSON\)) Tj
+T*
+(      -> score/sort) Tj
+T*
+(      -> JSON response) Tj
+T*
+() Tj
+T*
+(====================================================================) Tj
+T*
+(8\) NODE.JS BACKEND ANALYSIS \(server.js\)) Tj
+T*
+(====================================================================) Tj
+T*
+() Tj
+T*
+(8.1 Backend architecture) Tj
+T*
+(- Express app with JSON and URL-encoded parsers) Tj
+T*
+(- CORS enabled for GET/POST/OPTIONS) Tj
+T*
+(- request ID middleware for structured logs) Tj
+T*
+(- static hosting for public pages) Tj
+T*
+() Tj
+T*
+(8.2 Endpoints) Tj
+T*
+(- POST /api/safe-route) Tj
+T*
+(- GET /api/safe-route -> 405 method guard) Tj
+T*
+(- GET /api/health) Tj
+T*
+(- /api/* fallback -> 404 JSON) Tj
+T*
+() Tj
+T*
+(8.3 Reliability and protection) Tj
+T*
+(- fetchWithTimeout wrapper \(AbortController\)) Tj
+ET
+endstream
+endobj
+19 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 18 0 R >>
+endobj
+20 0 obj
+<< /Length 2138 >>
+stream
+BT
+/F1 11 Tf
+50 742 Td
+14 TL
+(- explicit upstream response checks) Tj
+T*
+(- typed numeric validation \(`asNum`\)) Tj
+T*
+(- centralized error middleware) Tj
+T*
+(- Overpass neutral fallback if unavailable) Tj
+T*
+() Tj
+T*
+(8.4 Failure recovery behavior) Tj
+T*
+(- Destination not found -> 404) Tj
+T*
+(- OSRM no routes -> 503) Tj
+T*
+(- validation errors -> 400) Tj
+T*
+(- unexpected errors -> 500 with details) Tj
+T*
+(- all API paths return JSON \(prevents HTML parse failures\)) Tj
+T*
+() Tj
+T*
+(====================================================================) Tj
+T*
+(9\) AI CAMERA NODE DEMO SYSTEM) Tj
+T*
+(====================================================================) Tj
+T*
+() Tj
+T*
+(Current implementation is simulation-only \(dashboard side\):) Tj
+T*
+(- Two demo nodes \(CAM-BLR-01, CAM-BLR-04\)) Tj
+T*
+(- Node states tied to emergency context) Tj
+T*
+(- Simulated evidence names:) Tj
+T*
+(  - snapshot_placeholder.jpg) Tj
+T*
+(  - clip_placeholder.mp4) Tj
+T*
+(- Coordinates and distance metadata shown) Tj
+T*
+() Tj
+T*
+(AI camera workflow \(simulated\):) Tj
+T*
+(1. Incident telemetry arrives.) Tj
+T*
+(2. Dashboard renders nearby camera node cards.) Tj
+T*
+(3. Operator sees node status and evidence placeholders.) Tj
+T*
+(4. Timeline + severity context support operational realism.) Tj
+T*
+() Tj
+T*
+(====================================================================) Tj
+T*
+(10\) LIVE TRACKING SYSTEM \(UBER-STYLE BEHAVIOR\)) Tj
+T*
+(====================================================================) Tj
+T*
+() Tj
+T*
+(10.1 Tracking pipeline) Tj
+T*
+(Foreground service fused location) Tj
+T*
+( -> SOSManager.updateTrackingLocation) Tj
+T*
+( -> Firebase tracking/session node update) Tj
+T*
+( -> track.html onValue listener) Tj
+T*
+( -> interpolation + prediction + path trail) Tj
+T*
+( -> control-room UI refresh) Tj
+T*
+() Tj
+T*
+(10.2 Movement smoothing) Tj
+T*
+(- Interpolation frames avoid marker jumps.) Tj
+T*
+(- Predictive target uses speed/heading to reduce perceived lag.) Tj
+T*
+(- Pan-to behavior keeps map centered during movement.) Tj
+T*
+() Tj
+T*
+(10.3 Stale/offline handling) Tj
+T*
+(- connectionStatus from timestamp age:) Tj
+ET
+endstream
+endobj
+21 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 20 0 R >>
+endobj
+22 0 obj
+<< /Length 2084 >>
+stream
+BT
+/F1 11 Tf
+50 742 Td
+14 TL
+(  - >10s: GPS Weak) Tj
+T*
+(  - >20s: Offline) Tj
+T*
+(- Severity rises with stale/weak states.) Tj
+T*
+(- Timeline records connectivity degradation.) Tj
+T*
+() Tj
+T*
+(10.4 Session stale handling) Tj
+T*
+(- `status=ENDED` displays resolved/stale banner.) Tj
+T*
+(- Active incidents continue normal live rendering.) Tj
+T*
+() Tj
+T*
+(====================================================================) Tj
+T*
+(11\) AI / SMART INTELLIGENCE FEATURES) Tj
+T*
+(====================================================================) Tj
+T*
+() Tj
+T*
+(Implemented or simulated intelligence:) Tj
+T*
+(1. Emergency severity engine \(dashboard\)) Tj
+T*
+(2. Distress heuristics \(sudden stop/rapid accel/weak GPS\)) Tj
+T*
+(3. Safety route scoring engine \(backend\)) Tj
+T*
+(4. Unsafe-zone spatial penalty \(backend\)) Tj
+T*
+(5. Risk flags generation \(backend\)) Tj
+T*
+(6. AI camera node simulation cards \(dashboard\)) Tj
+T*
+(7. Operational intelligence chips \(firebase/backend health + connection\)) Tj
+T*
+() Tj
+T*
+(Operational AI workflow:) Tj
+T*
+(Telemetry -> heuristic scoring -> visual/audio alerts -> operator decisions.) Tj
+T*
+() Tj
+T*
+(====================================================================) Tj
+T*
+(12\) SECURITY + RELIABILITY ANALYSIS) Tj
+T*
+(====================================================================) Tj
+T*
+() Tj
+T*
+(Firebase synchronization reliability:) Tj
+T*
+(- Session-based node model) Tj
+T*
+(- Defensive numeric parsing on dashboard) Tj
+T*
+(- Cache-buster URL for tracking link freshness) Tj
+T*
+(- Foreground service reduces background drop risk) Tj
+T*
+() Tj
+T*
+(Backend resilience:) Tj
+T*
+(- Request timeouts) Tj
+T*
+(- Structured logs with request IDs) Tj
+T*
+(- Validation and proper status codes) Tj
+T*
+(- JSON-only API responses) Tj
+T*
+() Tj
+T*
+(Fault tolerance:) Tj
+T*
+(- Overpass fallback metrics) Tj
+T*
+(- safe-route client retry) Tj
+T*
+(- Dashboard reconnect indicators) Tj
+T*
+(- Android "battery optimization" guidance) Tj
+T*
+() Tj
+T*
+(Known practical constraints:) Tj
+T*
+(- External OSM/OSRM/Overpass can throttle/slow) Tj
+ET
+endstream
+endobj
+23 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 22 0 R >>
+endobj
+24 0 obj
+<< /Length 2082 >>
+stream
+BT
+/F1 11 Tf
+50 742 Td
+14 TL
+(- Background reliability still affected by OEM restrictions if user denies battery exception) Tj
+T*
+() Tj
+T*
+(====================================================================) Tj
+T*
+(13\) UI/UX + OPERATIONAL DESIGN ANALYSIS) Tj
+T*
+(====================================================================) Tj
+T*
+() Tj
+T*
+(Design language:) Tj
+T*
+(- Dark command-center visual system) Tj
+T*
+(- KPI and chip-driven status hierarchy) Tj
+T*
+(- Alert-forward layout for emergency context) Tj
+T*
+() Tj
+T*
+(Operational UX patterns:) Tj
+T*
+(- fast status recognition \(chips, severity bar, flashing critical\)) Tj
+T*
+(- action-centered controls \(acknowledge/dispatch/resolve\)) Tj
+T*
+(- low-friction reporting \(print/PDF\)) Tj
+T*
+(- responsive grid for desktop/mobile) Tj
+T*
+() Tj
+T*
+(Citizen UX behaviors:) Tj
+T*
+(- guided SOS lifecycle) Tj
+T*
+(- explicit safe cancellation path) Tj
+T*
+(- fallback handling for call/SMS/map flows) Tj
+T*
+() Tj
+T*
+(====================================================================) Tj
+T*
+(14\) COMPLETE PROJECT FEATURES LIST) Tj
+T*
+(====================================================================) Tj
+T*
+() Tj
+T*
+(14.1 Citizen App Features) Tj
+T*
+(- Login/register/profile) Tj
+T*
+(- SOS trigger with contact validation) Tj
+T*
+(- SMS + call escalation) Tj
+T*
+(- Realtime Firebase tracking session creation) Tj
+T*
+(- Foreground location service for background continuity) Tj
+T*
+(- "I'm Safe" cancellation) Tj
+T*
+(- Auto timeout session stop) Tj
+T*
+(- Voice and shake SOS triggers) Tj
+T*
+(- Safe-route dashboard launch with API base propagation) Tj
+T*
+() Tj
+T*
+(14.2 Dashboard Features) Tj
+T*
+(- Realtime Firebase incident stream) Tj
+T*
+(- Live animated/predictive map marker) Tj
+T*
+(- Movement trail polyline) Tj
+T*
+(- Severity scoring + tags + critical alarm) Tj
+T*
+(- Timeline event log) Tj
+T*
+(- Operator action workflow) Tj
+T*
+(- Firebase/backend health chips) Tj
+T*
+(- AI risk alert card) Tj
+T*
+(- Demo mode simulated incident stream) Tj
+T*
+(- AI camera node simulation cards) Tj
+T*
+(- Incident print/export) Tj
+ET
+endstream
+endobj
+25 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 24 0 R >>
+endobj
+26 0 obj
+<< /Length 2093 >>
+stream
+BT
+/F1 11 Tf
+50 742 Td
+14 TL
+() Tj
+T*
+(14.3 Backend Features) Tj
+T*
+(- Safe-route API with validation) Tj
+T*
+(- Geocode + routing + signal enrichment) Tj
+T*
+(- Safety scoring and route ranking) Tj
+T*
+(- CORS + health endpoint + static hosting) Tj
+T*
+(- Timeout protections and centralized error handling) Tj
+T*
+() Tj
+T*
+(14.4 AI Features) Tj
+T*
+(- Severity scoring heuristics) Tj
+T*
+(- Distress detection heuristics) Tj
+T*
+(- Route risk flags and diagnostics) Tj
+T*
+(- Unsafe-zone exposure model) Tj
+T*
+(- Camera-node operational simulation) Tj
+T*
+() Tj
+T*
+(14.5 Smart-City Features) Tj
+T*
+(- Citizen-to-control-room live incident pipeline) Tj
+T*
+(- Route safety intelligence aligned to urban context) Tj
+T*
+(- Operator-oriented command dashboard) Tj
+T*
+(- Demo-ready emergency operations simulation) Tj
+T*
+() Tj
+T*
+(====================================================================) Tj
+T*
+(15\) FLOWCHARTS AND DIAGRAMS \(TEXTUAL\)) Tj
+T*
+(====================================================================) Tj
+T*
+() Tj
+T*
+(15.1 Full system workflow) Tj
+T*
+(Citizen SOS -> Firebase session -> Dashboard live monitoring -> Operator actions -> Resolution ) Tj
+T*
+(+ report) Tj
+T*
+() Tj
+T*
+(15.2 SOS lifecycle) Tj
+T*
+(Idle -> Trigger -> Session created -> Live updates -> \(Safe/Stop/Timeout/Logout\) -> Ended) Tj
+T*
+() Tj
+T*
+(15.3 Live tracking flow) Tj
+T*
+(Fused GPS -> ForegroundService -> SOSManager.update -> Firebase -> Dashboard animate/predict ->) Tj
+T*
+( Timeline) Tj
+T*
+() Tj
+T*
+(15.4 Safe-route flow) Tj
+T*
+(Destination input -> /api/safe-route -> Geocode -> OSRM -> Score -> Render alternatives -> Sele) Tj
+T*
+(ct safest) Tj
+T*
+() Tj
+T*
+(15.5 Firebase sync flow) Tj
+T*
+(setValue initial -> updateChildren deltas -> onValue listener -> status/severity/UI updates) Tj
+T*
+() Tj
+T*
+(15.6 Dashboard incident flow) Tj
+T*
+(Open link -> validate ID -> connect Firebase -> render telemetry -> operator triage -> resolve/) Tj
+T*
+(export) Tj
+T*
+() Tj
+T*
+(15.7 AI camera activation flow) Tj
+T*
+(Incident active -> render demo nodes -> show evidence placeholders -> operator visibility) Tj
+ET
+endstream
+endobj
+27 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 26 0 R >>
+endobj
+28 0 obj
+<< /Length 2440 >>
+stream
+BT
+/F1 11 Tf
+50 742 Td
+14 TL
+() Tj
+T*
+(15.8 Backend API flow) Tj
+T*
+(Ingress request -> validate -> external services -> scoring -> JSON response -> client renderin) Tj
+T*
+(g) Tj
+T*
+() Tj
+T*
+(15.9 Emergency resolution workflow) Tj
+T*
+(Acknowledge -> Dispatch -> Resolve -> session ENDED -> report generated) Tj
+T*
+() Tj
+T*
+(15.10 Operator workflow) Tj
+T*
+(Monitor chips -> evaluate severity -> perform actions -> verify timeline -> close incident) Tj
+T*
+() Tj
+T*
+(====================================================================) Tj
+T*
+(16\) DEMO + PRESENTATION SECTION) Tj
+T*
+(====================================================================) Tj
+T*
+() Tj
+T*
+(16.1 Demo flow explanation) Tj
+T*
+(- Launch track dashboard with `?demo=1`.) Tj
+T*
+(- Synthetic movement and telemetry updates simulate active emergency.) Tj
+T*
+(- Operator actions and timeline provide realistic control-room narrative.) Tj
+T*
+() Tj
+T*
+(16.2 Real-world usage scenario) Tj
+T*
+(Citizen under threat presses SOS -> contacts alerted -> control room tracks live movement -> re) Tj
+T*
+(sponse unit dispatched -> citizen marked safe -> incident exported.) Tj
+T*
+() Tj
+T*
+(16.3 Smart-city deployment scenario) Tj
+T*
+(- City safety cell deploys dashboard in command room.) Tj
+T*
+(- Citizens use app for emergency reporting.) Tj
+T*
+(- Routing backend helps choose safer corridors in ongoing events.) Tj
+T*
+() Tj
+T*
+(16.4 Government/public safety presentation storyline) Tj
+T*
+(1. Trigger SOS from mobile.) Tj
+T*
+(2. Show instant dashboard session appearance.) Tj
+T*
+(3. Demonstrate marker continuity under movement.) Tj
+T*
+(4. Show risk/severity and operator dispatch actions.) Tj
+T*
+(5. Open safe-route intelligence.) Tj
+T*
+(6. Resolve and export incident report.) Tj
+T*
+() Tj
+T*
+(16.5 End-to-end incident walkthrough) Tj
+T*
+(SOS -> Session -> Live stream -> AI alerts -> Operator dispatch -> Route intelligence -> Resolu) Tj
+T*
+(tion -> Report archive.) Tj
+T*
+() Tj
+T*
+(====================================================================) Tj
+T*
+(17\) IMPLEMENTATION NOTES / CURRENT LIMITS) Tj
+T*
+(====================================================================) Tj
+T*
+() Tj
+T*
+(- Architecture remains unchanged by design.) Tj
+T*
+(- AI camera system is intentionally simulated in dashboard.) Tj
+T*
+(- Safe-route depends on third-party public endpoints.) Tj
+T*
+(- Real-device tracking quality depends on permissions + battery settings + GPS environment.) Tj
+ET
+endstream
+endobj
+29 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 28 0 R >>
+endobj
+30 0 obj
+<< /Length 736 >>
+stream
+BT
+/F1 11 Tf
+50 742 Td
+14 TL
+() Tj
+T*
+(====================================================================) Tj
+T*
+(18\) CONCLUSION) Tj
+T*
+(====================================================================) Tj
+T*
+() Tj
+T*
+(The current SHE AI implementation already forms a coherent smart-city emergency operations stac) Tj
+T*
+(k:) Tj
+T*
+(- citizen-side emergency activation) Tj
+T*
+(- resilient realtime telemetry) Tj
+T*
+(- operator-centric command dashboard) Tj
+T*
+(- route safety intelligence backend) Tj
+T*
+(- presentation-ready demo and reporting workflow) Tj
+T*
+() Tj
+T*
+(It is suitable as an engineering handoff document and as a public safety platform explanation f) Tj
+T*
+(or operational stakeholders.) Tj
+T*
+() Tj
+T*
+() Tj
+ET
+endstream
+endobj
+31 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 30 0 R >>
+endobj
+xref
+0 32
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000205 00000 n 
+0000000273 00000 n 
+0000002687 00000 n 
+0000002813 00000 n 
+0000005077 00000 n 
+0000005203 00000 n 
+0000006868 00000 n 
+0000006994 00000 n 
+0000009307 00000 n 
+0000009435 00000 n 
+0000011750 00000 n 
+0000011878 00000 n 
+0000013779 00000 n 
+0000013907 00000 n 
+0000015988 00000 n 
+0000016116 00000 n 
+0000017846 00000 n 
+0000017974 00000 n 
+0000020165 00000 n 
+0000020293 00000 n 
+0000022430 00000 n 
+0000022558 00000 n 
+0000024693 00000 n 
+0000024821 00000 n 
+0000026967 00000 n 
+0000027095 00000 n 
+0000029588 00000 n 
+0000029716 00000 n 
+0000030504 00000 n 
+trailer
+<< /Size 32 /Root 1 0 R >>
+startxref
+30632
+%%EOF

@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "1023501971735",
+    "firebase_url": "https://sheai-60044-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "sheai-60044",
+    "storage_bucket": "sheai-60044.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1023501971735:android:d5d570bbe5494b86280752",
+        "android_client_info": {
+          "package_name": "com.safety.she"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbHKqRLTIVDaBRLIvoOvOfvUqheDxHiQE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

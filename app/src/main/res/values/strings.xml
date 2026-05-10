@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SHEAI+</string>
+    <string name="sos_button">SOS</string>
+    <string name="voice_sos">Voice SOS</string>
+    <string name="profile">Profile</string>
+    <string name="hint_name">Your Name</string>
+    <string name="hint_phone">Your Phone Number</string>
+    <string name="hint_emergency_contact">Emergency Contact Number</string>
+    <string name="btn_save">Save Profile</string>
+</resources>

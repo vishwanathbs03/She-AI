@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SHE Safe Route Intelligence</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Inter, Arial, sans-serif; background: radial-gradient(circle at top right, #1f264a, #0a1022 45%, #050914 100%); color: #e5e7eb; }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 14px; }
+    .title { margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .title h1 { font-size: clamp(20px, 3vw, 28px); margin-bottom: 4px; }
+    .title p { color: #9ca3af; font-size: 13px; }
+    .status-chip { border: 1px solid #2f3b72; border-radius: 999px; padding: 8px 12px; font-size: 12px; font-weight: 700; color: #dce3ff; background: #17224a; }
+    .grid { display: grid; gap: 12px; grid-template-columns: 1fr; }
+    @media (min-width: 980px) { .grid { grid-template-columns: 360px 1fr; } }
+    .card { background: rgba(9, 13, 27, 0.92); border: 1px solid #1f294f; border-radius: 12px; padding: 12px; }
+    #map { width: 100%; height: 75vh; min-height: 420px; border-radius: 10px; }
+    .route-item {
+      border: 1px solid #2d3a6b;
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      background: #0b1229;
+      transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    .route-item:hover { transform: translateY(-1px); border-color: #4c62b8; }
+    .route-item.active { border-color: #10b981; background: #07231b; }
+    .route-title { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+    .route-meta { font-size: 12px; color: #9ca3af; }
+    .badge {
+      display: inline-block;
+      margin-right: 6px;
+      margin-top: 4px;
+      font-size: 11px;
+      background: #1f2937;
+      color: #d1d5db;
+      padding: 3px 7px;
+      border-radius: 999px;
+    }
+    .status { margin-top: 8px; color: #93c5fd; font-size: 13px; }
+    .status.error { color: #fca5a5; }
+    .status.ok { color: #86efac; }
+    .kpi-grid { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; margin-bottom: 12px; }
+    .kpi { border: 1px solid #26325f; border-radius: 8px; background: #10183a; padding: 8px; }
+    .kpi-label { font-size: 11px; color: #98a8e9; }
+    .kpi-value { font-size: 15px; font-weight: 700; margin-top: 3px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="title">
+    <div>
+      <h1>Safe Route Intelligence Dashboard</h1>
+      <p>OSRM + OpenStreetMap + Bengaluru risk scoring</p>
+    </div>
+    <span id="modeChip" class="status-chip">Analyzing...</span>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-label">Selected Route</div><div id="kpiRoute" class="kpi-value">-</div></div>
+        <div class="kpi"><div class="kpi-label">Safety Score</div><div id="kpiScore" class="kpi-value">-</div></div>
+        <div class="kpi"><div class="kpi-label">ETA</div><div id="kpiEta" class="kpi-value">-</div></div>
+        <div class="kpi"><div class="kpi-label">Distance</div><div id="kpiDistance" class="kpi-value">-</div></div>
+      </div>
+      <div id="routeList">Loading route options...</div>
+      <div id="status" class="status"></div>
+    </div>
+    <div class="card">
+      <div id="map"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const params = new URLSearchParams(window.location.search);
+  const fromLat = Number(params.get("fromLat"));
+  const fromLng = Number(params.get("fromLng"));
+  const to = params.get("to");
+  const apiBase = (params.get("apiBase") || "http://localhost:3000").replace(/\/$/, "");
+  const endpoint = `${apiBase}/api/safe-route`;
+
+  const statusEl = document.getElementById("status");
+  const routeListEl = document.getElementById("routeList");
+  let map = null;
+  let originMarker = null;
+  let destinationMarker = null;
+  let routeLayers = new Map();
+  let lastData = null;
+
+  function setStatus(text) {
+    statusEl.textContent = text;
+    statusEl.className = "status";
+  }
+
+  function setErrorMessage(message) {
+    routeListEl.innerHTML = `Error: ${message}`;
+    setStatus(message);
+    statusEl.classList.add("error");
+  }
+
+  function decodeRouteCoords(geojsonLine) {
+    return (geojsonLine.coordinates || []).map(([lng, lat]) => [lat, lng]);
+  }
+
+  function initMap(centerLat, centerLng) {
+    map = L.map("map").setView([centerLat, centerLng], 13);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors",
+      maxZoom: 19
+    }).addTo(map);
+  }
+
+  function drawRoutes(routes, destination) {
+    routeLayers.forEach((layer) => map.removeLayer(layer));
+    routeLayers.clear();
+
+    routes.forEach((route, idx) => {
+      const color = idx === 0 ? "#10b981" : idx === 1 ? "#3b82f6" : "#f59e0b";
+      const latLngs = decodeRouteCoords(route.geometry);
+      const poly = L.polyline(latLngs, { color, weight: idx === 0 ? 6 : 4, opacity: 0.9 }).addTo(map);
+      routeLayers.set(route.routeId, poly);
+    });
+
+    originMarker && map.removeLayer(originMarker);
+    destinationMarker && map.removeLayer(destinationMarker);
+    originMarker = L.marker([fromLat, fromLng]).addTo(map).bindPopup("Origin");
+    destinationMarker = L.marker([destination.lat, destination.lng]).addTo(map).bindPopup("Destination");
+    const group = L.featureGroup([...routeLayers.values(), originMarker, destinationMarker]);
+    map.fitBounds(group.getBounds(), { padding: [30, 30] });
+  }
+
+  function highlightRoute(routeId) {
+    if (!lastData) return;
+    routeLayers.forEach((layer, id) => {
+      if (id === routeId) {
+        layer.setStyle({ weight: 7, opacity: 1 });
+        map.fitBounds(layer.getBounds(), { padding: [30, 30] });
+      } else {
+        layer.setStyle({ weight: 3, opacity: 0.5 });
+      }
+    });
+    document.querySelectorAll(".route-item").forEach((el) => {
+      el.classList.toggle("active", el.dataset.routeId === routeId);
+    });
+    const route = (lastData.routes || []).find((r) => r.routeId === routeId);
+    if (route) {
+      document.getElementById("kpiRoute").textContent = routeId;
+      document.getElementById("kpiScore").textContent = `${route.safetyScore}/100`;
+      document.getElementById("kpiEta").textContent = `${route.etaMinutes} min`;
+      document.getElementById("kpiDistance").textContent = `${route.distanceKm} km`;
+      document.getElementById("modeChip").textContent = route.safetyScore >= 70 ? "Recommended Safe Mode" : "Caution Mode";
+      document.getElementById("modeChip").style.background = route.safetyScore >= 70 ? "#155c37" : "#6a4a12";
+      document.getElementById("modeChip").style.borderColor = route.safetyScore >= 70 ? "#19784a" : "#8b6218";
+    }
+  }
+
+  function renderRouteList(data) {
+    const routes = data.routes || [];
+    if (!routes.length) {
+      routeListEl.innerHTML = "No routes found.";
+      return;
+    }
+    routeListEl.innerHTML = routes.map((r, idx) => `
+      <div class="route-item ${idx === 0 ? "active" : ""}" data-route-id="${r.routeId}">
+        <div class="route-title">${idx === 0 ? "Safest Route" : `Alternative ${idx + 1}`} • Score ${r.safetyScore}</div>
+        <div class="route-meta">ETA ${r.etaMinutes} min • Distance ${r.distanceKm} km</div>
+        ${(r.riskFlags || []).map((f) => `<span class="badge">${f}</span>`).join("")}
+      </div>
+    `).join("");
+
+    document.querySelectorAll(".route-item").forEach((el) => {
+      el.addEventListener("click", () => highlightRoute(el.dataset.routeId));
+    });
+  }
+
+  async function run() {
+    if (!Number.isFinite(fromLat) || !Number.isFinite(fromLng) || !to) {
+      setStatus("Missing route parameters.");
+      routeListEl.innerHTML = "Invalid route request.";
+      return;
+    }
+
+    initMap(fromLat, fromLng);
+    setStatus("Computing safest route...");
+
+    let attempts = 0;
+    while (attempts < 2) {
+      attempts += 1;
+      try {
+      console.log("[safe-route-ui] request URL:", endpoint);
+      console.log("[safe-route-ui] request payload:", { fromLat, fromLng, destination: to });
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 12000);
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify({ fromLat, fromLng, destination: to }),
+        signal: controller.signal
+      });
+      clearTimeout(timeout);
+
+      const contentType = response.headers.get("content-type") || "";
+      const rawText = await response.text();
+      console.log("[safe-route-ui] API response status:", response.status);
+      console.log("[safe-route-ui] API response content-type:", contentType);
+      console.log("[safe-route-ui] API response raw:", rawText.slice(0, 400));
+
+      if (!contentType.includes("application/json") || rawText.trim().startsWith("<")) {
+        throw new Error("Received HTML instead of JSON. Check apiBase and backend URL.");
+      }
+
+      let data;
+      try {
+        data = JSON.parse(rawText);
+      } catch (_e) {
+        throw new Error("Invalid JSON response from routing backend");
+      }
+
+      if (!response.ok) {
+        if ((data.error || "").toLowerCase().includes("destination not found")) {
+          throw new Error("Destination not found");
+        }
+        if ((data.error || "").toLowerCase().includes("routing service unavailable")) {
+          throw new Error("Routing service unavailable");
+        }
+        throw new Error(data.error || "Safe-route API error");
+      }
+      renderRouteList(data);
+      drawRoutes(data.routes, data.destination);
+      setStatus(`Recommended: ${data.recommendedRouteId} • ${data.city}`);
+      statusEl.classList.add("ok");
+      lastData = data;
+      highlightRoute(data.recommendedRouteId);
+      return;
+    } catch (err) {
+      console.error(err);
+      if (attempts < 2) {
+        setStatus("Retrying route computation...");
+        continue;
+      }
+      if ((err.message || "").toLowerCase().includes("destination")) {
+        setErrorMessage("Destination not found");
+      } else if ((err.message || "").toLowerCase().includes("routing service")) {
+        setErrorMessage("Routing service unavailable");
+      } else if ((err.message || "").toLowerCase().includes("abort")) {
+        setErrorMessage("Routing request timed out");
+      } else {
+        setErrorMessage("Failed to compute route");
+      }
+    }
+    }
+  }
+
+  run();
+</script>
+</body>
+</html>

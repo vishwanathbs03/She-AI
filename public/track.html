@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>SHE Smart-City Command Center</title>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: Inter, Arial, sans-serif; background: radial-gradient(circle at 20% 0%, #1f264a, #0a1022 45%, #050914 100%); color: #e5e9ff; min-height: 100vh; padding: 14px; }
+        .container { max-width: 1440px; margin: 0 auto; }
+        .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; padding: 14px 18px; border: 1px solid #212a4f; border-radius: 14px; background: rgba(10, 14, 30, 0.88); backdrop-filter: blur(8px); }
+        .title h1 { font-size: clamp(20px, 3vw, 30px); margin-bottom: 4px; }
+        .title p { color: #9ea8d8; font-size: 13px; }
+        .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+        .chip { border: 1px solid #293463; border-radius: 999px; padding: 7px 12px; font-size: 12px; font-weight: 700; color: #dce3ff; background: #17224a; }
+        .chip-live { background: #155c37; border-color: #19784a; }
+        .chip-warn { background: #6a4a12; border-color: #8b6218; }
+        .chip-danger { background: #6f1d2e; border-color: #8b2439; }
+        .btn { border: 0; border-radius: 9px; padding: 8px 12px; cursor: pointer; text-decoration: none; font-size: 12px; font-weight: 700; color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+        .btn-primary { background: #2d7eff; }
+        .btn-secondary { background: #e91e63; }
+        .btn-success { background: #168c4f; }
+        .btn-warning { background: #b9770e; }
+        .btn-muted { background: #39446e; }
+        .layout { display: grid; gap: 12px; grid-template-columns: 1fr; }
+        @media (min-width: 1120px) { .layout { grid-template-columns: 320px 1fr 320px; } }
+        .panel { border: 1px solid #20294d; border-radius: 14px; background: rgba(9, 13, 27, 0.92); box-shadow: 0 8px 30px rgba(0,0,0,0.3); overflow: hidden; }
+        .panel-header { padding: 12px 14px; border-bottom: 1px solid #1c2547; display: flex; justify-content: space-between; align-items: center; }
+        .panel-header h3 { font-size: 14px; color: #dce4ff; }
+        .panel-content { padding: 12px 14px; }
+        .kv { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dashed #202b55; padding: 9px 0; font-size: 13px; }
+        .kv:last-child { border-bottom: none; }
+        .k { color: #8d9ad0; font-weight: 600; }
+        .v { color: #eff2ff; font-weight: 700; text-align: right; }
+        .severity-wrap { margin-top: 10px; border: 1px solid #263160; border-radius: 10px; padding: 10px; background: #0f1734; }
+        .severity-head { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 12px; color: #aab7eb; }
+        .bar { width: 100%; height: 10px; border-radius: 999px; background: #1c274f; overflow: hidden; }
+        .bar > div { width: 0%; height: 100%; background: linear-gradient(90deg, #21c55d, #f59e0b, #ef4444); transition: width 0.35s ease; }
+        #map { width: 100%; min-height: 420px; height: clamp(420px, 70vh, 820px); }
+        .leaflet-container { background: #111827; }
+        .map-legend {
+          position: absolute;
+          right: 12px;
+          bottom: 12px;
+          z-index: 800;
+          background: rgba(12, 17, 35, 0.92);
+          border: 1px solid #2b3768;
+          border-radius: 10px;
+          padding: 8px;
+          font-size: 11px;
+          color: #d8e1ff;
+          min-width: 130px;
+        }
+        .legend-row { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+        .timeline { display: flex; flex-direction: column; gap: 9px; max-height: 340px; overflow: auto; padding-right: 6px; }
+        .timeline-item { border: 1px solid #26305a; border-radius: 10px; padding: 8px 9px; background: #0f1735; }
+        .timeline-top { display: flex; justify-content: space-between; font-size: 11px; color: #99a8e7; margin-bottom: 3px; }
+        .timeline-text { font-size: 12px; color: #dee4ff; line-height: 1.35; }
+        .alert-card { margin-top: 10px; border: 1px solid #5d1d2e; border-radius: 10px; padding: 10px; background: rgba(140,22,53,0.18); color: #ffd7e2; display: none; }
+        .alert-card strong { color: #fff; }
+        .hint { margin-top: 10px; color: #8f9cd1; font-size: 12px; line-height: 1.4; }
+        .banner {
+          margin: 0 0 10px;
+          border: 1px solid #2a3768;
+          border-left: 4px solid #2d7eff;
+          border-radius: 10px;
+          padding: 9px 10px;
+          font-size: 12px;
+          color: #dbe6ff;
+          background: rgba(17, 31, 68, 0.65);
+          display: none;
+        }
+        .banner.warn { border-left-color: #f59e0b; border-color: #5e4722; background: rgba(88, 62, 16, 0.28); }
+        .banner.error { border-left-color: #ef4444; border-color: #5f2635; background: rgba(113, 26, 44, 0.28); }
+        .camera-grid { display: grid; gap: 8px; grid-template-columns: 1fr; margin-top: 10px; }
+        .camera-node {
+          border: 1px solid #2a3765;
+          border-radius: 10px;
+          background: #0e1735;
+          padding: 8px;
+          font-size: 12px;
+        }
+        .camera-node .meta { color: #9eb0ea; font-size: 11px; margin-top: 3px; }
+        .camera-node .proof { margin-top: 6px; color: #dce6ff; font-size: 11px; }
+        .operator-actions { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 10px; }
+        .notification {
+          margin-top: 10px;
+          border: 1px solid #2d3a6c;
+          border-left: 4px solid #2d7eff;
+          border-radius: 10px;
+          padding: 9px;
+          background: rgba(20, 33, 71, 0.75);
+          font-size: 12px;
+          color: #dce5ff;
+        }
+        .notification.critical {
+          border-color: #7a1f34;
+          border-left-color: #ef4444;
+          background: rgba(116, 20, 47, 0.28);
+        }
+        .critical-flash {
+          animation: criticalFlash 1.1s ease-in-out infinite;
+        }
+        @keyframes criticalFlash {
+          0%, 100% { box-shadow: 0 0 0 rgba(239,68,68,0); }
+          50% { box-shadow: 0 0 18px rgba(239,68,68,0.7), 0 0 2px rgba(255,255,255,0.35) inset; }
+        }
+        .print-panel { display: none; }
+        @media (max-width: 700px) {
+          .topbar-right { width: 100%; justify-content: flex-start; }
+          .btn { flex: 1 1 auto; }
+        }
+        @media print {
+          body { background: #fff; color: #111; }
+          .topbar, #content { display: none !important; }
+          .print-panel {
+            display: block;
+            color: #111;
+            background: #fff;
+            padding: 18px;
+            font-size: 13px;
+          }
+          .print-panel h2 { margin-bottom: 10px; }
+          .print-panel .line { margin: 6px 0; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header class="topbar">
+        <div class="title">
+            <h1>SHE Smart-City Emergency Command Center</h1>
+            <p>Operational live monitoring for public safety response units</p>
+        </div>
+        <div class="topbar-right">
+            <span id="connectionChip" class="chip">Connecting...</span>
+            <span id="firebaseChip" class="chip">Firebase: -</span>
+            <span id="backendChip" class="chip">Backend: -</span>
+            <span id="lastPingChip" class="chip">Last Ping: -</span>
+            <a id="openMaps" class="btn btn-primary" href="#" target="_blank" rel="noopener">Open Maps</a>
+            <button id="copyCoords" class="btn btn-secondary">Copy Coordinates</button>
+            <button id="ackBtn" class="btn btn-warning">Acknowledge</button>
+            <button id="dispatchBtn" class="btn btn-primary">Dispatch</button>
+            <button id="resolveBtn" class="btn btn-success">Resolved</button>
+            <button id="printBtn" class="btn btn-muted">Export PDF / Print</button>
+        </div>
+    </header>
+
+    <main id="content" class="layout">
+        <section class="panel"><div class="panel-content">Connecting to live emergency stream...</div></section>
+    </main>
+    <div id="globalBanner" class="banner"></div>
+    <section id="printPanel" class="print-panel"></section>
+</div>
+
+<script>
+const firebaseConfig = { databaseURL: "https://sheai-60044-default-rtdb.asia-southeast1.firebasedatabase.app" };
+const mapState = { map: null, marker: null, path: null, coords: [], markerPosition: null, animationFrame: null, lastSnapshot: null, updates: 0 };
+const timelineEvents = [];
+const operatorState = { acknowledged: false, dispatched: false, resolved: false, alarmPlaying: false };
+let audioCtx = null;
+let demoTimer = null;
+
+function toNum(v){ const n = typeof v === "number" ? v : parseFloat(v); return Number.isFinite(n) ? n : null; }
+function setText(id, value){ const el = document.getElementById(id); if(el) el.textContent = value; }
+function metersToLatLngDelta(meters, headingDeg, fromLat){ const earth=6378137; const heading=(headingDeg||0)*Math.PI/180; const dLat=(meters*Math.cos(heading))/earth; const dLng=(meters*Math.sin(heading))/(earth*Math.cos((fromLat||0)*Math.PI/180)); return { lat:(dLat*180/Math.PI), lng:(dLng*180/Math.PI) }; }
+function predictionTarget(lat,lng,speed,heading){ const m=Math.min(20, Math.max(0,speed||0)*0.9); const d=metersToLatLngDelta(m,heading||0,lat); return { lat:lat+d.lat, lng:lng+d.lng }; }
+function connectionStatus(ts){ if(!ts) return "Connecting..."; const age=Date.now()-ts; if(age>20000) return "Offline"; if(age>10000) return "GPS Weak"; return "Live"; }
+function severityFromSnapshot(data, status){ const speed=toNum(data.speed)||0; const acc=toNum(data.accuracy)||99; let s=28; if(data.emergency===true) s+=35; if(status==="GPS Weak") s+=12; if(status==="Offline") s+=22; if(acc>40) s+=10; if(speed>8) s+=10; return Math.max(0,Math.min(100,s)); }
+function severityLabel(score){ if(score>=80) return "Critical"; if(score>=60) return "High"; if(score>=40) return "Elevated"; return "Moderate"; }
+function severityRiskText(score){ if(score>=80) return "Critical Risk"; if(score>=60) return "High Risk"; if(score>=40) return "Medium Risk"; return "Low Risk"; }
+
+function addTimelineEvent(kind,text){
+  const ts = new Date().toLocaleTimeString();
+  timelineEvents.unshift({ ts, kind, text });
+  if(timelineEvents.length>20) timelineEvents.pop();
+  const el=document.getElementById("timeline");
+  if(!el) return;
+  el.innerHTML = timelineEvents.map(ev=>`<div class="timeline-item"><div class="timeline-top"><span>${ev.kind}</span><span>${ev.ts}</span></div><div class="timeline-text">${ev.text}</div></div>`).join("");
+}
+
+function showBanner(message, type = "info"){
+  const el = document.getElementById("globalBanner");
+  if(!el) return;
+  el.textContent = message;
+  el.className = `banner${type === "warn" ? " warn" : type === "error" ? " error" : ""}`;
+  el.style.display = "block";
+}
+
+function hideBanner(){
+  const el = document.getElementById("globalBanner");
+  if(!el) return;
+  el.style.display = "none";
+}
+
+function notifyOperator(message, level){
+  const box = document.getElementById("operatorNotify");
+  if(!box) return;
+  box.textContent = message;
+  box.className = `notification${level==="critical" ? " critical" : ""}`;
+}
+
+function beepAlarm(){
+  try {
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.value = 880;
+    gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.15, audioCtx.currentTime + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.24);
+  } catch(_e) {}
+}
+
+function maybePlayCriticalAlarm(severity){
+  if(severity >= 80 && !operatorState.resolved){
+    beepAlarm();
+    operatorState.alarmPlaying = true;
+  } else {
+    operatorState.alarmPlaying = false;
+  }
+}
+
+function buildDashboard(sessionId){
+  document.getElementById("content").innerHTML = `
+    <section class="panel" id="overviewPanel">
+      <div class="panel-header"><h3>Emergency Overview</h3><span id="severityTag" class="chip">Moderate</span></div>
+      <div class="panel-content">
+        <div class="kv"><span class="k">Session</span><span id="vSession" class="v">${sessionId}</span></div>
+        <div class="kv"><span class="k">Citizen</span><span id="vName" class="v">-</span></div>
+        <div class="kv"><span class="k">Emergency Flag</span><span id="vEmergency" class="v">-</span></div>
+        <div class="kv"><span class="k">Connection</span><span id="vStatus" class="v">-</span></div>
+        <div class="kv"><span class="k">Battery</span><span id="vBattery" class="v">-</span></div>
+        <div class="kv"><span class="k">Updates</span><span id="vUpdates" class="v">0</span></div>
+        <div class="severity-wrap">
+          <div class="severity-head"><span>Emergency Severity</span><strong id="vSeverity">0</strong></div>
+          <div class="bar"><div id="severityBar"></div></div>
+        </div>
+        <div class="operator-actions">
+          <button id="ackBtnPanel" class="btn btn-warning">Acknowledge Incident</button>
+          <button id="dispatchBtnPanel" class="btn btn-primary">Dispatch Response</button>
+          <button id="resolveBtnPanel" class="btn btn-success">Mark Resolved</button>
+        </div>
+        <div id="operatorNotify" class="notification">Operator notifications will appear here.</div>
+        <p class="hint">Severity combines emergency flag, connectivity, movement, and GPS quality.</p>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-header"><h3>Live Tracking Map</h3><span class="chip chip-live">Realtime</span></div>
+      <div id="map"></div>
+      <div class="map-legend">
+        <div class="legend-row"><span class="dot" style="background:#ff3b72"></span><span>Emergency Marker</span></div>
+        <div class="legend-row"><span class="dot" style="background:#ff6b9f"></span><span>Movement Trail</span></div>
+        <div class="legend-row"><span class="dot" style="background:#21c55d"></span><span>Low Risk</span></div>
+        <div class="legend-row"><span class="dot" style="background:#f59e0b"></span><span>Medium Risk</span></div>
+        <div class="legend-row"><span class="dot" style="background:#ef4444"></span><span>High / Critical</span></div>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-header"><h3>AI Risk & Incident Timeline</h3><span class="chip">Operational</span></div>
+      <div class="panel-content">
+        <div class="kv"><span class="k">Latitude</span><span id="vLat" class="v">-</span></div>
+        <div class="kv"><span class="k">Longitude</span><span id="vLng" class="v">-</span></div>
+        <div class="kv"><span class="k">Speed (m/s)</span><span id="vSpeed" class="v">-</span></div>
+        <div class="kv"><span class="k">Heading</span><span id="vHeading" class="v">-</span></div>
+        <div class="kv"><span class="k">Accuracy</span><span id="vAccuracy" class="v">-</span></div>
+        <div class="kv"><span class="k">Last Telemetry</span><span id="vTime" class="v">-</span></div>
+        <div id="distressAlert" class="alert-card"><strong>AI Risk Indicator:</strong> Possible distress detected.</div>
+        <div class="hint">Nearby AI camera nodes (demo)</div>
+        <div id="cameraNodes" class="camera-grid"></div>
+        <div class="hint">Incident Timeline</div>
+        <div id="timeline" class="timeline"></div>
+      </div>
+    </section>`;
+}
+
+function initMap(lat,lng){
+  mapState.map = L.map("map",{zoomControl:true}).setView([lat,lng],17);
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",{ attribution:"&copy; OpenStreetMap &copy; CARTO", maxZoom:20 }).addTo(mapState.map);
+  mapState.marker = L.circleMarker([lat,lng],{ radius:10,color:"#fff",weight:2,fillColor:"#ff3b72",fillOpacity:1 }).addTo(mapState.map);
+  mapState.coords=[[lat,lng]];
+  mapState.path=L.polyline(mapState.coords,{ color:"#ff6b9f",weight:4,opacity:0.95 }).addTo(mapState.map);
+  mapState.markerPosition={lat,lng};
+  setTimeout(()=>mapState.map.invalidateSize(),250);
+}
+
+function animateMarkerTo(targetLat,targetLng,durationMs){
+  if(!mapState.marker||!mapState.markerPosition) return;
+  if(mapState.animationFrame) cancelAnimationFrame(mapState.animationFrame);
+  const start={...mapState.markerPosition}; const startTime=performance.now(); const duration=Math.max(300,Math.min(900,durationMs||520));
+  function frame(now){ const t=Math.min(1,(now-startTime)/duration); const eased=t<0.5?2*t*t:-1+(4-2*t)*t; const lat=start.lat+(targetLat-start.lat)*eased; const lng=start.lng+(targetLng-start.lng)*eased; mapState.marker.setLatLng([lat,lng]); if(t<1){ mapState.animationFrame=requestAnimationFrame(frame);} else { mapState.markerPosition={lat:targetLat,lng:targetLng}; } }
+  mapState.animationFrame=requestAnimationFrame(frame);
+}
+
+function applyConnectionChip(status,timestamp){
+  const chip=document.getElementById("connectionChip"); if(!chip) return;
+  chip.textContent=status; chip.className="chip";
+  if(status==="Live") chip.classList.add("chip-live"); else if(status==="Updating..."||status==="GPS Weak") chip.classList.add("chip-warn"); else if(status==="Offline") chip.classList.add("chip-danger");
+  setText("lastPingChip", `Last Ping: ${timestamp?new Date(timestamp).toLocaleTimeString():"-"}`);
+}
+
+function updateAiRisk(snapshot){
+  const alert=document.getElementById("distressAlert"); if(!alert) return;
+  const prev=mapState.lastSnapshot; if(!prev){ alert.style.display="none"; return; }
+  const speed=toNum(snapshot.speed)||0; const prevSpeed=toNum(prev.speed)||0; const accel=speed-prevSpeed;
+  const suddenStop=prevSpeed>8&&speed<1; const rapidAccel=accel>5; const weakGps=(toNum(snapshot.accuracy)||999)>42;
+  if(suddenStop||rapidAccel||weakGps){ alert.style.display="block"; addTimelineEvent("AI Alert","Potential distress pattern detected."); }
+  else { alert.style.display="none"; }
+}
+
+function updateSeverityUI(score){
+  setText("vSeverity",`${score}/100`); const bar=document.getElementById("severityBar"); if(bar) bar.style.width=`${score}%`;
+  const tag=document.getElementById("severityTag"); if(!tag) return;
+  const label=severityLabel(score); tag.textContent=label; tag.className="chip";
+  if(label==="Critical") tag.classList.add("chip-danger"); else if(label==="High"||label==="Elevated") tag.classList.add("chip-warn"); else tag.classList.add("chip-live");
+  const panel = document.getElementById("overviewPanel");
+  if(panel){
+    panel.classList.toggle("critical-flash", label === "Critical" && !operatorState.acknowledged);
+  }
+}
+
+function updateDashboard(data){
+  const lat=toNum(data.lat), lng=toNum(data.lng); if(lat===null||lng===null) return;
+  const speed=toNum(data.speed)||0, heading=toNum(data.heading)||0, accuracy=toNum(data.accuracy);
+  const timestamp=toNum(data.timestamp)||toNum(data.time);
+  const derived=connectionStatus(timestamp); const status=derived==="Live"?(data.status||"Live"):derived;
+  const severity=severityFromSnapshot(data,derived);
+  if((data.status || "").toUpperCase() === "ENDED"){
+    const endedAt = timestamp || Date.now();
+    if(Date.now() - endedAt > 60000){
+      showBanner("Incident resolved and archived (stale session hidden).", "warn");
+    } else {
+      showBanner("Incident marked resolved.", "info");
+    }
+  } else {
+    hideBanner();
+  }
+  mapState.updates+=1;
+  applyConnectionChip(status==="UPDATING"?"Updating...":status,timestamp);
+  setText("vName",data.name||"Unknown"); setText("vEmergency",data.emergency===true?"YES":"NO"); setText("vStatus",status);
+  setText("vBattery",data.battery>=0?`${data.battery}%`:"N/A"); setText("vLat",lat.toFixed(6)); setText("vLng",lng.toFixed(6));
+  setText("vSpeed",speed.toFixed(2)); setText("vHeading",heading.toFixed(0)); setText("vAccuracy",accuracy!==null?`${accuracy.toFixed(1)}m`:"N/A");
+  setText("vTime",timestamp?new Date(timestamp).toLocaleTimeString():"N/A"); setText("vUpdates",String(mapState.updates)); updateSeverityUI(severity);
+  maybePlayCriticalAlarm(severity);
+  if(severity >= 80) notifyOperator("CRITICAL emergency state detected. Immediate response required.", "critical");
+  else if(severity >= 60) notifyOperator("High-risk emergency. Monitor and dispatch nearest unit.", "warn");
+  else notifyOperator("Realtime stream stable. Continue monitoring.", "info");
+  const openMaps=document.getElementById("openMaps"); if(openMaps) openMaps.href=`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+  if(!mapState.map){ initMap(lat,lng); addTimelineEvent("Session","Live tracking connected."); }
+  const predicted=predictionTarget(lat,lng,speed,heading); animateMarkerTo(predicted.lat,predicted.lng,speed>1?360:720);
+  const prev=mapState.coords[mapState.coords.length-1];
+  if(!prev||Math.abs(prev[0]-lat)>0.000002||Math.abs(prev[1]-lng)>0.000002){ mapState.coords.push([lat,lng]); if(mapState.coords.length>900) mapState.coords.shift(); mapState.path.setLatLngs(mapState.coords); addTimelineEvent("Location",`Position update (${lat.toFixed(4)}, ${lng.toFixed(4)}).`); }
+  mapState.map.panTo([lat,lng],{animate:true,duration:0.3});
+  if(status==="GPS Weak") addTimelineEvent("Connectivity","GPS weak signal detected.");
+  if(status==="Offline") addTimelineEvent("Connectivity","Tracking appears offline.");
+  updateAiRisk(data); mapState.lastSnapshot=data;
+  renderCameraNodes(data);
+}
+
+function renderCameraNodes(data){
+  const container = document.getElementById("cameraNodes");
+  if(!container) return;
+  const lat = toNum(data.lat); const lng = toNum(data.lng);
+  if(lat === null || lng === null){ container.innerHTML = "<div class='camera-node'>Awaiting coordinates...</div>"; return; }
+  const nodes = [
+    { id: "CAM-BLR-01", status: "ACTIVE", d: 220, proof: "snapshot_placeholder.jpg" },
+    { id: "CAM-BLR-04", status: data.emergency ? "ACTIVE" : "STANDBY", d: 410, proof: "clip_placeholder.mp4" }
+  ];
+  container.innerHTML = nodes.map((n) => `
+    <div class="camera-node">
+      <strong>${n.id}</strong> • ${n.status}
+      <div class="meta">Distance: ${n.d}m • Coordinates: ${lat.toFixed(4)}, ${lng.toFixed(4)}</div>
+      <div class="proof">Evidence feed: ${n.proof}</div>
+    </div>
+  `).join("");
+}
+
+function bindOperatorActions(){
+  const actionButtons = [
+    ["ackBtn", "ackBtnPanel", "acknowledged", "Incident acknowledged by operator."],
+    ["dispatchBtn", "dispatchBtnPanel", "dispatched", "Response unit dispatched."],
+    ["resolveBtn", "resolveBtnPanel", "resolved", "Incident marked as resolved."]
+  ];
+  actionButtons.forEach(([id1, id2, key, msg]) => {
+    [document.getElementById(id1), document.getElementById(id2)].forEach((btn) => {
+      if(!btn) return;
+      btn.addEventListener("click", () => {
+        operatorState[key] = true;
+        addTimelineEvent("Operator", msg);
+        notifyOperator(msg, key === "resolved" ? "info" : "warn");
+      });
+    });
+  });
+}
+
+function buildPrintableIncidentReport(){
+  const panel = document.getElementById("printPanel");
+  if(!panel) return;
+  panel.innerHTML = `
+    <h2>SHE Incident Report</h2>
+    <div class="line"><strong>Generated:</strong> ${new Date().toLocaleString()}</div>
+    <div class="line"><strong>Session:</strong> ${document.getElementById("vSession")?.textContent || "-"}</div>
+    <div class="line"><strong>Citizen:</strong> ${document.getElementById("vName")?.textContent || "-"}</div>
+    <div class="line"><strong>Severity:</strong> ${document.getElementById("vSeverity")?.textContent || "-"} (${severityRiskText(parseInt((document.getElementById("vSeverity")?.textContent || "0").split("/")[0], 10) || 0)})</div>
+    <div class="line"><strong>Status:</strong> ${document.getElementById("vStatus")?.textContent || "-"}</div>
+    <div class="line"><strong>Coordinates:</strong> ${document.getElementById("vLat")?.textContent || "-"}, ${document.getElementById("vLng")?.textContent || "-"}</div>
+    <div class="line"><strong>Operator Acknowledged:</strong> ${operatorState.acknowledged ? "Yes" : "No"}</div>
+    <div class="line"><strong>Unit Dispatched:</strong> ${operatorState.dispatched ? "Yes" : "No"}</div>
+    <div class="line"><strong>Incident Resolved:</strong> ${operatorState.resolved ? "Yes" : "No"}</div>
+    <h3 style="margin-top:12px;">Timeline</h3>
+    ${timelineEvents.map((ev) => `<div class="line">[${ev.ts}] ${ev.kind}: ${ev.text}</div>`).join("")}
+  `;
+}
+
+document.addEventListener("DOMContentLoaded",()=>{
+  const params=new URLSearchParams(window.location.search);
+  const demoMode = params.get("demo") === "1";
+  const backendBase = (params.get("apiBase") || "http://localhost:3000").replace(/\/$/, "");
+
+  const copyBtn=document.getElementById("copyCoords");
+  if(copyBtn){ copyBtn.addEventListener("click",()=>{ const text=`${document.getElementById("vLat")?.textContent||"-"}, ${document.getElementById("vLng")?.textContent||"-"}`; if(navigator.clipboard){ navigator.clipboard.writeText(text); copyBtn.textContent="Copied"; setTimeout(()=>copyBtn.textContent="Copy Coordinates",1200);} }); }
+  const printBtn = document.getElementById("printBtn");
+  if(printBtn){
+    printBtn.addEventListener("click", () => {
+      buildPrintableIncidentReport();
+      window.print();
+    });
+  }
+  if(typeof firebase==="undefined"){ document.getElementById("content").innerHTML='<section class="panel"><div class="panel-content">Firebase SDK failed to load.</div></section>'; return; }
+  if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  const sessionId=params.get("id");
+  if(!sessionId){ document.getElementById("content").innerHTML='<section class="panel"><div class="panel-content">Invalid tracking link: no session ID.</div></section>'; return; }
+  buildDashboard(sessionId); addTimelineEvent("System","Command center initialized.");
+  bindOperatorActions();
+
+  firebase.database().ref(".info/connected").on("value", (snap) => {
+    const connected = snap.val() === true;
+    const chip = document.getElementById("firebaseChip");
+    if (chip) {
+      chip.textContent = connected ? "Firebase: Connected" : "Firebase: Reconnecting";
+      chip.className = `chip ${connected ? "chip-live" : "chip-warn"}`;
+    }
+    if (!connected) addTimelineEvent("System", "Realtime link disconnected. Auto-reconnect in progress.");
+  });
+
+  fetch(`${backendBase}/api/health`).then((r) => r.json()).then(() => {
+    const chip = document.getElementById("backendChip");
+    if (chip) { chip.textContent = "Backend: Healthy"; chip.className = "chip chip-live"; }
+  }).catch(() => {
+    const chip = document.getElementById("backendChip");
+    if (chip) { chip.textContent = "Backend: Unreachable"; chip.className = "chip chip-danger"; }
+  });
+
+  if (demoMode) {
+    addTimelineEvent("Demo", "Demo mode enabled: simulated incident stream active.");
+    let i = 0;
+    demoTimer = setInterval(() => {
+      i += 1;
+      const lat = 12.9716 + i * 0.00025;
+      const lng = 77.5946 + i * 0.0002;
+      updateDashboard({
+        name: "Demo Citizen",
+        emergency: true,
+        status: "LIVE",
+        battery: 72,
+        speed: 4.2,
+        heading: 110,
+        accuracy: 12,
+        lat,
+        lng,
+        timestamp: Date.now()
+      });
+    }, 1800);
+    return;
+  }
+
+  firebase.database().ref(`tracking/${sessionId}`).on("value",(snap)=>{ const data=snap.val(); if(!data) return; updateDashboard(data); },()=>{ applyConnectionChip("Offline"); addTimelineEvent("System","Realtime stream unavailable."); });
+});
+
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"&&mapState.map){ setTimeout(()=>mapState.map.invalidateSize(),220); } });
+window.addEventListener("beforeunload", () => { if (demoTimer) clearInterval(demoTimer); });
+</script>
+</body>
+</html>
